@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Web Developer</title>
+<style>
+:root{--bg:#f3f4f7;--panel:#fff;--text:#1a1d24;--muted:#6b7280;--line:#e2e5ec;--acc:#3b5bdb;--bot:#eef0f5;--code:#12141a}
+@media(prefers-color-scheme:dark){:root{--bg:#101217;--panel:#181b22;--text:#e7e9ee;--muted:#8d94a3;--line:#282c36;--acc:#5c7cfa;--bot:#232730}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:15px;margin:0;flex:1;white-space:nowrap}
+.btn{background:var(--bot);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
+.btn:hover{border-color:var(--acc)}
+.btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+select.btn{max-width:38vw}
+main{flex:1;min-height:0;display:grid;grid-template-columns:380px 1fr}
+.chat,.work{min-height:0;display:flex;flex-direction:column;background:var(--panel)}
+.chat{border-right:1px solid var(--line)}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:92%;padding:9px 12px;border-radius:12px;line-height:1.45;font-size:14px;white-space:pre-wrap;word-wrap:break-word}
+.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:3px}
+.a{align-self:flex-start;background:var(--bot);border-bottom-left-radius:3px}
+.chip{display:inline-block;margin-top:6px;font-size:12px;color:var(--acc);font-weight:600}
+.err{align-self:center;color:#e03131;font-size:13px;text-align:center}
+.hint{margin:auto;text-align:center;color:var(--muted);font-size:14px}
+.hint b{display:block;color:var(--text);font-size:17px;margin-bottom:10px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.sug button{background:var(--bot);border:1px solid var(--line);border-radius:16px;padding:6px 12px;font-size:13px}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+textarea{flex:1;resize:none;max-height:120px;padding:9px 11px;background:var(--bg);border:1px solid var(--line);border-radius:10px;outline:none}
+textarea:focus{border-color:var(--acc)}
+#send{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:0 16px;font-weight:600}
+#send:disabled{opacity:.5}
+.bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);overflow-x:auto}
+.bar .sp{flex:1}
+.stage{flex:1;min-height:0;position:relative;background:var(--bg);display:flex;justify-content:center;overflow:auto}
+#frame{border:0;background:#fff;height:100%;width:100%;transition:width .2s}
+.stage.phone #frame{width:390px;max-width:100%;box-shadow:0 0 0 1px var(--line);margin:0 auto}
+.stage.tablet #frame{width:768px;max-width:100%;box-shadow:0 0 0 1px var(--line)}
+#code{display:none;flex:1;width:100%;border:0;border-radius:0;background:var(--code);color:#d6deeb;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px;resize:none;outline:none;white-space:pre;tab-size:2}
+.work.code #code{display:block}.work.code .stage{display:none}
+.work.code .dev{display:none}
+.tabs{display:none}
+@media(max-width:899px){
+ main{display:block;position:relative}
+ .chat,.work{position:absolute;inset:0;border:0}
+ body[data-t=chat] .work,body[data-t=prev] .chat{display:none}
+ .tabs{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+ .tabs button{flex:1;padding:12px;border:0;background:none;font-weight:600;color:var(--muted)}
+ .tabs button.on{color:var(--acc);box-shadow:inset 0 2px 0 var(--acc)}
+ .dev{display:none}
+ .top h1{font-size:14px}
+}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 6px;font-size:17px}
+dialog p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+dialog input{width:100%;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
+.row{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body data-t="chat">
+
+<div class="top">
+  <h1>AI Web Developer</h1>
+  <select id="model" class="btn" aria-label="Model">
+    <option value="anthropic/claude-sonnet-4.5">Claude Sonnet</option>
+    <option value="openai/gpt-4o">GPT-4o</option>
+    <option value="openai/gpt-4o-mini">GPT-4o mini</option>
+    <option value="google/gemini-2.5-flash">Gemini Flash</option>
+    <option value="deepseek/deepseek-chat">DeepSeek</option>
+  </select>
+  <button class="btn" id="newBtn">New</button>
+  <button class="btn" id="keyBtn">Key</button>
+</div>
+
+<main>
+  <section class="chat">
+    <div id="msgs"></div>
+    <form id="form">
+      <textarea id="in" rows="1" placeholder="Describe the website you want…"></textarea>
+      <button id="send">Build</button>
+    </form>
+  </section>
+
+  <section class="work" id="work">
+    <div class="bar">
+      <button class="btn on" id="vPrev">Preview</button>
+      <button class="btn" id="vCode">Code</button>
+      <span class="dev">
+        <button class="btn" data-d="phone">Phone</button>
+        <button class="btn" data-d="tablet">Tablet</button>
+        <button class="btn on" data-d="desk">Desktop</button>
+      </span>
+      <span class="sp"></span>
+      <button class="btn" id="undo">Undo</button>
+      <button class="btn" id="copy">Copy</button>
+      <button class="btn" id="dl">Download</button>
+      <button class="btn" id="open">Open</button>
+    </div>
+    <div class="stage desk" id="stage">
+      <iframe id="frame" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Live preview"></iframe>
+    </div>
+    <textarea id="code" spellcheck="false" aria-label="Code"></textarea>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button id="tChat" class="on">Chat</button>
+  <button id="tPrev">Preview</button>
+</nav>
+
+<dialog id="kd">
+  <h2>OpenRouter API key</h2>
+  <p>Saved only in this browser. Get one at openrouter.ai/keys.</p>
+  <input id="ki" type="password" placeholder="sk-or-v1-…" autocomplete="off">
+  <div class="row"><button class="btn" id="kc">Cancel</button><button class="btn on" id="ks">Save</button></div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const SYSTEM=`You are an expert web developer inside a website builder. The user describes a website; you build it.
+Rules:
+- Always output the COMPLETE website as ONE self-contained HTML file (inline CSS and JS) inside a single \`\`\`html code block. Never output partial snippets or diffs.
+- Before the code, write one short sentence about what you're building or changing. After the code, nothing.
+- Make it responsive (mobile-first, works on Android phones and desktop), modern, accessible, with real copy and a distinctive design. No placeholder lorem ipsum.
+- No external requests except Google Fonts and cdnjs.cloudflare.com scripts. Use inline SVG or CSS for visuals, no remote images.
+- When the user asks for changes, edit the CURRENT website provided below and return the full updated file.`;
+
+let msgs=store.get('wd_msgs',[]), html=store.get('wd_html',''), versions=store.get('wd_vers',[]), busy=false, dev='desk';
+$('model').value=store.get('wd_model',$('model').value)||$('model').value;
+$('model').onchange=()=>store.set('wd_model',$('model').value);
+const key=()=>store.get('wd_key','');
+
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const extract=t=>{const m=t.match(/```html\s*\n?([\s\S]*?)(```|$)/i);return m?m[1]:null};
+const prose=t=>t.replace(/```html[\s\S]*?(```|$)/i,'').trim();
+
+function save(){store.set('wd_msgs',msgs);store.set('wd_html',html);store.set('wd_vers',versions.slice(-15))}
+function setHtml(h){html=h;$('frame').srcdoc=h;if($('code')!==document.activeElement)$('code').value=h}
+function scroll(){const m=$('msgs');m.scrollTop=m.scrollHeight}
+function bubble(role,text,built){
+  const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
+  d.innerHTML=esc(text)+(built?'<br><span class="chip">✓ Website updated</span>':'');
+  $('msgs').appendChild(d);scroll();return d;
+}
+function renderAll(){
+  $('msgs').innerHTML='';
+  if(!msgs.length){
+    $('msgs').innerHTML='<div class="hint"><b>What should we build?</b>Describe a site and watch it appear.<div class="sug"></div></div>';
+    ['Portfolio for a photographer','Landing page for a coffee shop','Todo app with dark mode','Restaurant menu site'].forEach(s=>{
+      const b=document.createElement('button');b.type='button';b.textContent=s;b.onclick=()=>run('Build a '+s.toLowerCase());
+      $('msgs').querySelector('.sug').appendChild(b)});
+    return;
+  }
+  msgs.forEach(m=>bubble(m.role,m.role==='user'?m.content:prose(m.content)||'Done.',m.role==='assistant'&&!!extract(m.content)));
+}
+
+async function run(text){
+  if(busy||!text.trim())return;
+  if(!key()){$('kd').showModal();return}
+  if($('msgs').querySelector('.hint'))$('msgs').innerHTML='';
+  msgs.push({role:'user',content:text});bubble('user',text);
+  const el=bubble('assistant','…');
+  busy=true;$('send').disabled=true;
+  if(window.innerWidth<900&&!html){}
+  let full='',last=0;
+  try{
+    const sys=SYSTEM+(html?`\n\nCURRENT WEBSITE:\n\`\`\`html\n${html}\n\`\`\``:'\n\n(No website yet.)');
+    // keep history light: strip old code from assistant turns
+    const hist=msgs.map(m=>m.role==='assistant'?{role:'assistant',content:(prose(m.content)||'Done.')+(extract(m.content)?' [website code updated]':'')}:m);
+    const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key(),'Content-Type':'application/json','X-Title':'AI Web Developer'},
+      body:JSON.stringify({model:$('model').value,stream:true,max_tokens:16000,messages:[{role:'system',content:sys},...hist]})
+    });
+    if(!res.ok){let e='Request failed ('+res.status+')';try{const j=await res.json();if(j.error?.message)e+=': '+j.error.message}catch{}if(res.status===401)e+='. Check your API key.';throw new Error(e)}
+    const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+    if(extract('```html')===null){}
+    const before=html;
+    while(true){
+      const{done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const l of lines){
+        const t=l.trim();if(!t.startsWith('data:'))continue;
+        const d=t.slice(5).trim();if(d==='[DONE]')continue;
+        try{const c=JSON.parse(d).choices?.[0]?.delta?.content;if(c){full+=c;
+          const p=prose(full);el.innerHTML=esc(p||'Building…')+(extract(full)!==null?'<br><span class="chip">Writing code…</span>':'');
+          const now=Date.now();
+          if(extract(full)!==null){const h=extract(full);$('code').value=h;if(now-last>700){last=now;$('frame').srcdoc=h}}
+          scroll()}}catch{}
+      }
+    }
+    const h=extract(full);
+    if(h&&h.trim()){
+      if(before)versions.push(before);
+      setHtml(h);
+      el.innerHTML=esc(prose(full)||'Done.')+'<br><span class="chip">✓ Website updated</span>';
+    }else if(!full){throw new Error('Empty reply. Try again.')}
+    else el.innerHTML=esc(full);
+    msgs.push({role:'assistant',content:full});save();
+  }catch(e){
+    el.remove();msgs.pop();
+    const d=document.createElement('div');d.className='err';d.textContent=e.message;$('msgs').appendChild(d);
+    if(html)$('frame').srcdoc=html;
+  }finally{busy=false;$('send').disabled=false;scroll()}
+}
+
+$('form').onsubmit=e=>{e.preventDefault();const t=$('in').value;$('in').value='';$('in').style.height='auto';run(t)};
+$('in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&window.innerWidth>=900){e.preventDefault();$('form').requestSubmit()}};
+$('in').oninput=()=>{$('in').style.height='auto';$('in').style.height=Math.min($('in').scrollHeight,120)+'px'};
+
+// code editing -> live preview
+let tm;$('code').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{html=$('code').value;$('frame').srcdoc=html;save()},500)};
+
+// views
+function view(v){$('work').classList.toggle('code',v==='code');$('vPrev').classList.toggle('on',v!=='code');$('vCode').classList.toggle('on',v==='code')}
+$('vPrev').onclick=()=>view('prev');$('vCode').onclick=()=>view('code');
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('on',x===b));
+  $('stage').className='stage '+b.dataset.d});
+function tab(t){document.body.dataset.t=t;$('tChat').classList.toggle('on',t==='chat');$('tPrev').classList.toggle('on',t==='prev')}
+$('tChat').onclick=()=>tab('chat');$('tPrev').onclick=()=>tab('prev');
+
+// actions
+$('undo').onclick=()=>{if(versions.length){setHtml(versions.pop());save()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(html);$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy',1200)}catch{view('code');$('code').select()}};
+$('dl').onclick=()=>{if(!html)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='website.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('open').onclick=()=>{if(!html)return;const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));window.open(u,'_blank')};
+$('newBtn').onclick=()=>{if(msgs.length&&!confirm('Start a new project? Current one will be cleared.'))return;msgs=[];html='';versions=[];save();setHtml('');renderAll()};
+$('keyBtn').onclick=()=>{$('ki').value='';$('kd').showModal()};
+$('kc').onclick=()=>$('kd').close();
+$('ks').onclick=()=>{const k=$('ki').value.trim();if(k)store.set('wd_key',k);$('kd').close()};
+
+// auto-switch to preview on phones when a build finishes? keep manual; init
+setHtml(html);renderAll();
+if(!key())$('kd').showModal();
+</script>
+</body>
+</html>
